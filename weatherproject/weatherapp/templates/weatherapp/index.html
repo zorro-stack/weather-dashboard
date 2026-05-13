@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        /* Custom scrollbar hiding for the horizontal hourly scroller */
+        .scroller::-webkit-scrollbar {
+            display: none;
+        }
+        .scroller {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+    .theme-clear { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+    .theme-cloudy { background: linear-gradient(135deg, #8e9eab 0%, #eef2f3 100%); color: #333 !important; }
+    .theme-rain { background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%); }
+    .theme-snow { background: linear-gradient(135deg, #E0EAFC 0%, #CFDEF3 100%); color: #333 !important; }
+    .theme-default { background: linear-gradient(135deg, #212529 0%, #414345 100%); }
+
+    </style>
+</head>
+<body class="bg-light">
+<div class="container mt-4 mb-5" style="max-width: 800px;">
+
+    <!-- Header & Search Section -->
+    <div class="text-center mb-4 pt-3">
+        <h1 class="fw-bolder text-dark mb-2">Weather Dashboard</h1>
+        <p class="text-muted">Enter any city name for real-time conditions and 7-day forecasts.</p>
+    </div>
+
+    <form method="POST" class="d-flex mb-5">
+        {% csrf_token %}
+        <input type="text" name="city" class="form-control form-control-lg me-2 rounded-pill px-4" placeholder="e.g., Kochi, London, Tokyo..." required>
+        <button type="submit" class="btn btn-dark btn-lg px-4 rounded-pill">Search</button>
+    </form>
+    
+   
+
+    <!-- Error Handling -->
+    {% if error %}
+        <div class="alert alert-danger shadow-sm">{{ error }}</div>
+    
+    <!-- Main Dashboard -->
+    {% elif city %}
+        <div class="card shadow border-0 rounded-4 overflow-hidden">
+            <div class="card-body p-0">
+                
+                <!-- 1. Hero Section -->
+                <!-- Replace this line: -->
+<!-- <div class="text-center py-5 bg-dark text-white rounded-top-4"> -->
+
+<!-- With this line: -->
+<div class="text-center py-5 {{ theme_class }} text-white rounded-top-4" style="transition: background 0.5s ease;">
+    <h2 class="display-6 fw-light">{{ city|title }}</h2>
+    <h1 class="display-1 fw-bold">{{ temp|floatformat:0 }}°</h1>
+    <p class="lead text-capitalize mb-0">{{ conditions }}</p>
+</div>
+
+                <div class="p-4 p-md-5">
+                    <!-- 2. Details Grid -->
+                    <div class="row text-center mb-5 border-bottom pb-4">
+                        <div class="col-4 border-end">
+                            <p class="text-muted small text-uppercase mb-1">AQI</p>
+                            <h4 class="fw-bold mb-0">{{ aqi }}</h4>
+                        </div>
+                        <div class="col-4 border-end">
+                            <p class="text-muted small text-uppercase mb-1">Humidity</p>
+                            <h4 class="fw-bold mb-0">{{ humidity }}%</h4>
+                        </div>
+                        <div class="col-4">
+                            <p class="text-muted small text-uppercase mb-1">Wind</p>
+                            <h4 class="fw-bold mb-0">{{ wind_speed }} <span class="fs-6 fw-normal">km/h</span></h4>
+                        </div>
+                    </div>
+
+                    <!-- 3. Hourly Scroller -->
+                    <h5 class="mb-3 fw-bold text-muted">Hourly Forecast</h5>
+                    <div class="d-flex flex-row overflow-auto scroller pb-3 mb-5 gap-3">
+                        {% for hour in hourly_forecast %}
+                        <div class="text-center px-3 py-2 bg-light rounded-3 shadow-sm border" style="min-width: 100px;">
+                            <p class="text-muted small mb-2">{{ hour.datetime|slice:":5" }}</p>
+                            <h4 class="mb-2">{{ hour.temp|floatformat:0 }}°</h4>
+                            <p class="small text-muted text-capitalize mb-0 text-truncate" style="max-width: 80px;" title="{{ hour.conditions }}">
+                                {{ hour.conditions }}
+                            </p>
+                            {% if hour.precipprob > 0 %}
+                                <small class="text-primary fw-bold">{{ hour.precipprob }}% <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" class="bi bi-droplet-fill" viewBox="0 0 16 16"><path d="M8 16a6 6 0 0 0 6-6c0-1.655-1.122-2.904-2.432-4.362C10.254 4.176 8.75 2.503 8 0c-.75 2.503-2.254 4.176-3.568 5.638C3.122 7.096 2 8.345 2 10a6 6 0 0 0 6 6z"/></svg></small>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- 4. 7-Day Outlook -->
+                    <h5 class="mb-3 fw-bold text-muted">7-Day Outlook</h5>
+                    <ul class="list-group list-group-flush mb-2">
+                        {% for day in daily_forecast %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent px-0 py-3 border-bottom">
+                            <!-- Note: The date format is raw YYYY-MM-DD. You still need to research Django date filters to fix this. -->
+                           <span class="fw-bold" style="width: 120px;">{{ day.parsed_date|date:"D, M j" }}</span>
+                            <span class="text-muted text-capitalize text-start text-truncate px-2" style="flex: 1;">{{ day.conditions }}</span>
+                            <span class="text-end" style="width: 80px;">
+                                <span class="fw-bold">{{ day.tempmax|floatformat:0 }}°</span> 
+                                <span class="text-muted ms-2">{{ day.tempmin|floatformat:0 }}°</span>
+                            </span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- 5. Recent Searches History -->
+    {% if recent_searches %}
+    <div class="mt-5 pt-4">
+        <h5 class="text-muted mb-3 fw-bold">Recent Searches</h5>
+        <div class="row row-cols-2 row-cols-md-3 g-3">
+            {% for cache in recent_searches %}
+                <div class="col">
+                    <!-- We can submit the form directly by clicking the card using a little inline JS -->
+                    <div class="card h-100 shadow-sm border-0 rounded-4 recent-card" style="cursor: pointer;" onclick="document.getElementById('recent-form-{{ cache.id }}').submit();">
+                        <div class="card-body">
+                            <h6 class="card-title text-truncate fw-bold mb-1" title="{{ cache.city_name|title }}">
+                                {{ cache.city_name|title }}
+                            </h6>
+                            <h3 class="fw-bold mb-1">
+                                {{ cache.weather_data.currentConditions.temp|floatformat:0 }}°
+                            </h3>
+                            <p class="text-muted small text-capitalize mb-0 text-truncate">
+                                {{ cache.weather_data.currentConditions.conditions }}
+                            </p>
+                        </div>
+                        <!-- Hidden form to allow clicking the card to re-search -->
+                        <form id="recent-form-{{ cache.id }}" method="POST" style="display: none;">
+                            {% csrf_token %}
+                            <input type="hidden" name="city" value="{{ cache.city_name }}">
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<!-- Hover effect for recent search cards -->
+<style>
+    .recent-card { transition: transform 0.2s, box-shadow 0.2s; }
+    .recent-card:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important; }
+   
+</style>
+</body>
+</html>
