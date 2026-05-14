@@ -3,6 +3,17 @@ import datetime
 from .services import get_weather
 from .models import WeatherCache # You must import the model
 
+#api key loader
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+#inject key dynamically
+api_key = os.environ.get('WEATHER_API_KEY')
+   # Example request:
+   # url = f"http://api.openweathermap.org/data/2.5/weather?q={city}&appid={api_key}"
+
+
 def index(request):
     context = {}
     
